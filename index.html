@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AGNES Córdoba — Wrapped 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-indigo: #0b0f26;
+      --bg-purple: #2a184a;
+      --gold: #f5b942;
+      --coral: #ff7b54;
+      --glass: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #060814;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Ambient desktop glow behind the 9:16 story frame */
+    .desktop-ambient {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(42, 24, 74, 0.65), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(245, 185, 66, 0.18), transparent 45%),
+        radial-gradient(circle at 50% 50%, #0b0f26 0%, #050712 100%);
+      z-index: 0;
+    }
+
+    /* Main 9:16 Story Frame */
+    .story-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(165deg, #0b0f26 0%, #1d123a 45%, #2a184a 75%, #12102b 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.7), 0 0 60px rgba(245, 185, 66, 0.12);
+    }
+
+    @media (min-width: 640px) {
+      .story-shell {
+        width: 430px;
+        height: min(860px, 94vh);
+        border-radius: 32px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+    }
+
+    /* Canvas particles */
+    #bgCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Confetti canvas */
+    #confettiCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Story progress bars */
+    .progress-bar-track {
+      height: 3px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+      flex: 1;
+      transition: transform 0.2s ease;
+    }
+    .progress-bar-track:hover {
+      transform: scaleY(1.8);
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f5b942, #ff7b54);
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+
+    /* Slides */
+    .slides-viewport {
+      position: relative;
+      flex: 1;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 16px 22px 24px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      transform: translateX(36px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .slide::-webkit-scrollbar {
+      display: none;
+    }
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      pointer-events: auto;
+    }
+    .slide.prev {
+      opacity: 0;
+      transform: translateX(-36px) scale(0.98);
+    }
+
+    /* Glassmorphism utility */
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .gold-text {
+      background: linear-gradient(120deg, #ffe29f 0%, #f5b942 45%, #ff7b54 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .font-serif-display {
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Pulse glow for sacred candle vibe */
+    @keyframes candlePulse {
+      0%, 100% { transform: scale(1); opacity: 0.7; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    .candle-glow {
+      animation: candlePulse 4.5s ease-in-out infinite;
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .float-soft {
+      animation: floatSoft 5s ease-in-out infinite;
+    }
+
+    /* Bar chart fill animation */
+    .bar-fill {
+      width: 0%;
+      transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Tap zones */
+    .tap-zone {
+      position: absolute;
+      top: 72px;
+      bottom: 72px;
+      width: 24%;
+      z-index: 4;
+      cursor: pointer;
+    }
+    .tap-left { left: 0; }
+    .tap-right { right: 0; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 8, 20, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      transform: translateY(18px) scale(0.95);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Interactive chips */
+    .member-chip {
+      transition: all 0.22s ease;
+    }
+    .member-chip:hover {
+      transform: translateY(-2px) scale(1.03);
+      border-color: rgba(245, 185, 66, 0.7);
+      background: rgba(245, 185, 66, 0.16);
+    }
+    .member-chip:active {
+      transform: scale(0.96);
+    }
+
+    /* Filter pills */
+    .filter-pill {
+      transition: all 0.2s ease;
+    }
+    .filter-pill.active {
+      background: linear-gradient(90deg, #f5b942, #ff7b54);
+      color: #0b0f26;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    /* Music bars visualizer */
+    @keyframes eqBar {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .eq-bar {
+      width: 2.5px;
+      height: 4px;
+      background: #f5b942;
+      border-radius: 2px;
+    }
+    .music-on .eq-bar:nth-child(1) { animation: eqBar 0.9s ease-in-out infinite; }
+    .music-on .eq-bar:nth-child(2) { animation: eqBar 0.65s ease-in-out infinite 0.15s; }
+    .music-on .eq-bar:nth-child(3) { animation: eqBar 1.1s ease-in-out infinite 0.3s; }
+
+    /* Custom subtle scrollbar inside song list */
+    .song-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .song-scroll::-webkit-scrollbar-thumb {
+      background: rgba(245, 185, 66, 0.35);
+      border-radius: 999px;
+    }
+
+    /* Music dropdown popover */
+    .music-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 228px;
+      background: rgba(16, 14, 38, 0.96);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+      padding: 10px;
+      z-index: 70;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .music-menu.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .track-btn.active {
+      background: rgba(245, 185, 66, 0.18);
+      border-color: rgba(245, 185, 66, 0.6);
+      color: #ffe29f;
+    }
+
+    /* Quiz & Reveal animations */
+    @keyframes revealPop {
+      0% { opacity: 0; transform: translateY(18px) scale(0.88); }
+      70% { opacity: 1; transform: translateY(-3px) scale(1.03); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .reveal-card {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(18px) scale(0.92);
+    }
+    .reveal-card.shown {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      animation: revealPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .quiz-option {
+      transition: all 0.2s ease;
+    }
+    .quiz-option:hover {
+      border-color: rgba(245, 185, 66, 0.65);
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .quiz-option.selected-3 {
+      background: rgba(251, 146, 60, 0.22);
+      border-color: rgba(251, 146, 60, 0.85);
+    }
+    .quiz-option.selected-2 {
+      background: rgba(226, 232, 240, 0.2);
+      border-color: rgba(226, 232, 240, 0.8);
+    }
+    .quiz-option.selected-1 {
+      background: rgba(245, 185, 66, 0.25);
+      border-color: rgba(245, 185, 66, 0.95);
+    }
+  </style>
+</head>
+<body>
+  <div class="desktop-ambient"></div>
+
+  <main class="story-shell" id="storyShell">
+    <canvas id="bgCanvas"></canvas>
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Story Progress Bars -->
+    <div class="relative z-20 px-4 pt-3 pb-1 flex items-center gap-1.5" id="progressBars">
+      <div class="progress-bar-track" data-index="0"><div class="progress-bar-fill"></div></div>
+      <div class="progress-bar-track" data-index="1"><div class="progress-bar-fill"></div></div>
+      <div class="progress-bar-track" data-index="2"><div class="progress-bar-fill"></div></div>
+      <div class="progress-bar-track" data-index="3"><div class="progress-bar-fill"></div></div>
+      <div class="progress-bar-track" data-index="4"><div class="progress-bar-fill"></div></div>
+      <div class="progress-bar-track" data-index="5"><div class="progress-bar-fill"></div></div>
+      <div class="progress-bar-track" data-index="6"><div class="progress-bar-fill"></div></div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="relative z-30 px-4 py-2 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-orange-500 flex items-center justify-center text-[#0b0f26] font-extrabold text-xs shadow-lg shadow-amber-500/25">
+          A
+        </div>
+        <div class="leading-tight">
+          <div class="text-xs font-bold tracking-wide text-white">AGNES Córdoba</div>
+          <div class="text-[10px] text-amber-300/90 font-medium">Wrapped 2026</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 relative">
+        <!-- Ambient Music Menu Toggle -->
+        <div class="relative">
+          <button id="musicBtn" title="Elegir música de fondo" class="h-8 px-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center gap-1.5 text-[11px] font-medium transition">
+            <span class="flex items-end gap-[2px] h-3.5" id="eqIcon">
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+            </span>
+            <span id="musicLabel" class="hidden sm:inline">Audio</span>
+          </button>
+
+          <!-- Floating Music Selector Menu -->
+          <div id="musicMenu" class="music-menu">
+            <div class="flex items-center justify-between px-1 mb-2">
+              <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300">Música de fondo</span>
+              <button id="musicPlayMuteBtn" class="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-semibold text-white transition">
+                ▶ Play
+              </button>
+            </div>
+            <div class="flex flex-col gap-1.5 mb-2">
+              <button type="button" data-track="warm" class="track-btn active w-full px-2.5 py-2 rounded-xl border border-white/10 bg-white/5 text-left text-[11px] font-medium flex items-center justify-between transition">
+                <span>🎵 Acordes Cálidos</span>
+                <span class="text-[9px] text-white/50">Pad</span>
+              </button>
+              <button type="button" data-track="piano" class="track-btn w-full px-2.5 py-2 rounded-xl border border-white/10 bg-white/5 text-left text-[11px] font-medium flex items-center justify-between transition">
+                <span>🎹 Piano Sereno</span>
+                <span class="text-[9px] text-white/50">Arpegio</span>
+              </button>
+              <button type="button" data-track="celestial" class="track-btn w-full px-2.5 py-2 rounded-xl border border-white/10 bg-white/5 text-left text-[11px] font-medium flex items-center justify-between transition">
+                <span>✨ Pad Celestial</span>
+                <span class="text-[9px] text-white/50">Etéreo</span>
+              </button>
+            </div>
+            <div class="pt-2 border-t border-white/10">
+              <label class="w-full px-2.5 py-2 rounded-xl border border-dashed border-amber-300/40 bg-amber-400/10 hover:bg-amber-400/20 text-[11px] font-medium text-amber-200 flex items-center justify-center gap-1.5 cursor-pointer transition">
+                <span>📁 Subir MP3 / M4A</span>
+                <input type="file" id="localAudioInput" accept="audio/*" class="hidden" />
+              </label>
+              <div id="localAudioName" class="text-[9px] text-white/55 truncate text-center mt-1 hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Play / Pause Toggle -->
+        <button id="playPauseBtn" title="Pausar / Reanudar" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center transition">
+          <svg id="pauseIcon" class="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 24 24">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+          <svg id="playIcon" class="w-3.5 h-3.5 text-white hidden" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Invisible Left/Right Tap Zones -->
+    <div class="tap-zone tap-left" id="tapLeft" aria-hidden="true"></div>
+    <div class="tap-zone tap-right" id="tapRight" aria-hidden="true"></div>
+
+    <!-- Slides Viewport -->
+    <div class="slides-viewport">
+
+      <!-- SLIDE 1: PORTADA -->
+      <section class="slide active justify-center items-center text-center" data-duration="9000">
+        <div class="relative mb-6 float-soft">
+          <div class="absolute inset-0 rounded-full bg-amber-400/25 blur-2xl scale-150 candle-glow"></div>
+          <div class="relative w-24 h-24 rounded-full bg-gradient-to-br from-amber-300/20 to-orange-500/20 border border-amber-300/40 flex items-center justify-center text-5xl shadow-2xl">
+            🕯️
+          </div>
+        </div>
+
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-200 mb-4">
+          Nuestro año en adoración
+        </span>
+
+        <h1 class="font-serif-display text-4xl sm:text-5xl font-bold leading-tight mb-3">
+          AGNES<br />
+          <span class="gold-text italic">Wrapped 2026</span>
+        </h1>
+
+        <p class="text-xs sm:text-sm text-white/70 max-w-[290px] leading-relaxed mb-8">
+          46 lunes cantados, más de 130 canciones y 14 voces unidas en un solo corazón.
+        </p>
+
+        <button id="startBtn" class="relative z-20 px-7 py-3.5 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 text-[#0b0f26] font-bold text-sm shadow-xl shadow-amber-500/30 hover:scale-105 active:scale-95 transition">
+          Comenzar recorrido →
+        </button>
+      </section>
+
+      <!-- SLIDE 2: NUESTROS NÚMEROS -->
+      <section class="slide justify-center" data-duration="10000">
+        <div class="text-center mb-5">
+          <span class="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300">Ciclo 2025 – 2026</span>
+          <h2 class="font-serif-display text-3xl font-bold mt-1">Nuestro año<br /><span class="gold-text italic">en números</span></h2>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="glass-card p-4 text-center border-amber-300/30">
+            <div class="text-4xl font-extrabold gold-text tabular-nums" data-target="46" data-suffix="">0</div>
+            <div class="text-[11px] font-bold text-white mt-1">Adoraciones</div>
+            <div class="text-[10px] text-white/55 mt-0.5">este año</div>
+          </div>
+
+          <div class="glass-card p-4 text-center border-white/20">
+            <div class="text-4xl font-extrabold text-white tabular-nums" data-target="92" data-suffix="">0</div>
+            <div class="text-[11px] font-bold text-amber-200 mt-1">Adoración N°</div>
+            <div class="text-[10px] text-white/55 mt-0.5">acumuladas</div>
+          </div>
+
+          <div class="glass-card p-4 text-center border-white/20">
+            <div class="text-4xl font-extrabold text-orange-300 tabular-nums" data-target="130" data-suffix="+">0</div>
+            <div class="text-[11px] font-bold text-white mt-1">Canciones</div>
+            <div class="text-[10px] text-white/55 mt-0.5">en el repertorio</div>
+          </div>
+
+          <div class="glass-card p-4 text-center border-amber-300/25">
+            <div class="text-4xl font-extrabold text-amber-200 tabular-nums" data-target="14" data-suffix="">0</div>
+            <div class="text-[11px] font-bold text-white mt-1">Voces</div>
+            <div class="text-[10px] text-white/55 mt-0.5">un solo corazón</div>
+          </div>
+        </div>
+
+        <div class="glass-card p-4 text-center border-white/15">
+          <p class="text-xs text-white/80 leading-relaxed">
+            Cada lunes abrimos un espacio de encuentro, silencio y alabanza que ya suma <strong class="text-amber-300">92 adoraciones</strong> en nuestra historia.
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: NUESTRO HIMNO DE CADA LUNES -->
+      <section class="slide justify-center items-center text-center" data-duration="10000">
+        <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-[11px] font-semibold uppercase tracking-widest mb-5">
+          <span>★</span> Nuestro himno de cada lunes
+        </div>
+
+        <div class="relative mb-6">
+          <div class="absolute inset-0 rounded-full bg-amber-400/25 blur-2xl scale-125 candle-glow"></div>
+          <div class="relative glass-card w-44 h-44 rounded-full flex flex-col items-center justify-center border-amber-300/40 shadow-2xl shadow-amber-500/20">
+            <div class="text-5xl font-extrabold gold-text tabular-nums" data-target="46" data-suffix="">0</div>
+            <div class="text-xs uppercase tracking-[0.2em] text-white/75 mt-1 font-semibold">veces</div>
+            <div class="text-[10px] text-amber-300 mt-1 font-bold">100% de asistencia</div>
+          </div>
+        </div>
+
+        <h2 class="font-serif-display text-4xl font-bold text-white mb-2">
+          “Alábenlo”
+        </h2>
+        <p class="text-amber-200/90 text-xs font-semibold uppercase tracking-widest mb-4">
+          Cantada por TODOS al inicio
+        </p>
+
+        <div class="glass-card p-5 max-w-[330px] border-white/15">
+          <p class="font-serif-display italic text-lg text-white/95 leading-snug">
+            “El 100% de las veces, empezamos abriendo el corazón juntos.”
+          </p>
+        </div>
+
+        <div class="mt-6 flex items-center gap-2 text-[11px] text-white/60">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span>La primera canción en sonar cada lunes</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: ADIVINÁ EL TOP 3 + REVELACIÓN SECUENCIAL -->
+      <section class="slide" data-duration="22000">
+        <div class="text-center mt-1 mb-2.5">
+          <span class="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300">Las más elegidas</span>
+          <h2 class="font-serif-display text-2xl font-bold mt-0.5">Adiviná el <span class="gold-text">Top 3 2026</span></h2>
+          <p class="text-[10.5px] text-white/60 mt-0.5">“Alábenlo” fue la apertura fija de cada lunes (46 veces)</p>
+        </div>
+
+        <!-- FASE 1: QUIZ / ELECCIÓN -->
+        <div id="quizPhase" class="flex-1 flex flex-col gap-2.5 relative z-20">
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-slot="3" class="slot-btn glass-card p-2 text-center border-orange-300/40 bg-orange-400/10 cursor-pointer transition">
+              <div class="text-[9px] font-bold text-orange-300 uppercase">Tu #3</div>
+              <div id="slotLabel3" class="text-[10px] font-semibold text-white/90 truncate mt-0.5">Elegí...</div>
+            </button>
+            <button type="button" data-slot="2" class="slot-btn glass-card p-2 text-center border-white/30 bg-white/10 cursor-pointer transition">
+              <div class="text-[9px] font-bold text-slate-200 uppercase">Tu #2</div>
+              <div id="slotLabel2" class="text-[10px] font-semibold text-white/90 truncate mt-0.5">Elegí...</div>
+            </button>
+            <button type="button" data-slot="1" class="slot-btn glass-card p-2 text-center border-amber-300/60 bg-amber-400/15 cursor-pointer transition">
+              <div class="text-[9px] font-bold text-amber-300 uppercase">Tu #1</div>
+              <div id="slotLabel1" class="text-[10px] font-semibold text-white/90 truncate mt-0.5">Elegí...</div>
+            </button>
+          </div>
+
+          <div class="text-[11px] text-center text-white/70">
+            Elegí tus candidatas para <strong id="activeSlotText" class="text-amber-300">Top 3</strong> (tocá una canción)
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5" id="quizOptions"></div>
+
+          <div class="mt-auto flex flex-col gap-1.5 pt-1">
+            <button id="revealTopBtn" type="button" class="w-full py-2.5 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 text-[#0b0f26] font-bold text-xs shadow-lg shadow-amber-500/25 hover:scale-[1.02] active:scale-95 transition">
+              ✨ Revelar el Top 3
+            </button>
+            <div id="autoCountdownText" class="text-[10px] text-center text-white/50">
+              O revelación automática en <span id="countdownNum" class="text-amber-300 font-bold">8</span>s
+            </div>
+          </div>
+        </div>
+
+        <!-- FASE 2: REVELACIÓN SECUENCIAL (#3 -> #2 -> #1) -->
+        <div id="revealPhase" class="hidden flex-1 flex flex-col gap-2.5 relative z-20">
+          <div id="revealStatus" class="text-center text-xs font-semibold text-amber-200 min-h-[18px]">
+            Preparando el podio...
+          </div>
+
+          <div id="revealCard1" class="reveal-card glass-card p-3 border-amber-300/60 bg-gradient-to-r from-amber-400/25 to-orange-500/15 flex items-center justify-between shadow-lg shadow-amber-500/20">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-400/25 border border-amber-300/50 flex items-center justify-center text-lg">👑</div>
+              <div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Puesto #1</div>
+                <div class="text-sm font-extrabold text-white">En medio del fuego</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-xl font-extrabold gold-text leading-none">15</div>
+              <div class="text-[9px] text-amber-200/80 uppercase">veces</div>
+            </div>
+          </div>
+
+          <div id="revealCard2" class="reveal-card glass-card p-3 border-white/25 bg-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/25 flex items-center justify-center text-sm font-extrabold text-slate-200">#2</div>
+              <div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Puesto #2</div>
+                <div class="text-sm font-bold text-white">Poderoso Dios</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-lg font-extrabold text-slate-100 leading-none">14</div>
+              <div class="text-[9px] text-white/60 uppercase">veces</div>
+            </div>
+          </div>
+
+          <div id="revealCard3" class="reveal-card glass-card p-3 border-orange-300/35 bg-orange-500/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-orange-400/15 border border-orange-300/35 flex items-center justify-center text-sm font-extrabold text-orange-200">#3</div>
+              <div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-orange-300">Puesto #3</div>
+                <div class="text-sm font-bold text-white">Espíritu Santo</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-lg font-extrabold text-orange-200 leading-none">12</div>
+              <div class="text-[9px] text-white/60 uppercase">veces</div>
+            </div>
+          </div>
+
+          <div id="guessFeedback" class="hidden glass-card px-3 py-2 text-center text-[11px] font-medium text-amber-100 border-amber-300/25"></div>
+
+          <div class="flex gap-2 mt-auto">
+            <button id="toggleTop10Btn" type="button" class="flex-1 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-semibold text-white transition">
+              Ver resto del Top 10
+            </button>
+            <button id="replayQuizBtn" type="button" class="px-3.5 py-2 rounded-full bg-white/8 hover:bg-white/16 border border-white/15 text-[11px] font-medium text-white/85 transition">
+              Repetir
+            </button>
+          </div>
+
+          <div id="topBarsWrapper" class="hidden glass-card p-3 max-h-[170px] overflow-y-auto song-scroll">
+            <div id="topBarsContainer" class="flex flex-col gap-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: EXPLORADOR DEL REPERTORIO -->
+      <section class="slide" data-duration="15000">
+        <div class="text-center mt-1 mb-3">
+          <span class="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300">Archivo vivo</span>
+          <h2 class="font-serif-display text-2xl font-bold mt-0.5">Explorador del <span class="gold-text">Repertorio</span></h2>
+        </div>
+
+        <!-- Search input -->
+        <div class="relative z-20 mb-2.5">
+          <svg class="w-4 h-4 text-white/50 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path stroke-linecap="round" d="M21 21l-4.35-4.35"></path>
+          </svg>
+          <input
+            type="text"
+            id="songSearch"
+            placeholder="Buscar canción (ej: Espíritu, María, Cruz...)"
+            class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-white/45 focus:outline-none focus:border-amber-300/60 transition"
+          />
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="relative z-20 flex gap-1.5 overflow-x-auto pb-1 mb-2.5" style="scrollbar-width: none;" id="filterPills">
+          <button data-filter="all" class="filter-pill active shrink-0 px-3 py-1 rounded-full border border-white/20 text-[11px]">Todas</button>
+          <button data-filter="8plus" class="filter-pill shrink-0 px-3 py-1 rounded-full border border-white/20 bg-white/5 text-[11px]">8+ veces</button>
+          <button data-filter="4to7" class="filter-pill shrink-0 px-3 py-1 rounded-full border border-white/20 bg-white/5 text-[11px]">4–7 veces</button>
+          <button data-filter="3" class="filter-pill shrink-0 px-3 py-1 rounded-full border border-white/20 bg-white/5 text-[11px]">3 veces</button>
+          <button data-filter="gems" class="filter-pill shrink-0 px-3 py-1 rounded-full border border-white/20 bg-white/5 text-[11px]">Joyitas (1–2)</button>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-white/55 px-1 mb-1.5">
+          <span id="songCountLabel">Mostrando canciones</span>
+          <span>Tocá o escribí</span>
+        </div>
+
+        <!-- Scrollable Songs List -->
+        <div class="glass-card p-2.5 flex-1 overflow-y-auto song-scroll flex flex-col gap-1.5 relative z-20" id="songsList">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- SLIDE 6: 14 VOCES, UN SOLO CORAZÓN (SIN NÚMEROS NI RANKINGS) -->
+      <section class="slide justify-center" data-duration="14000">
+        <div class="text-center mb-4">
+          <span class="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300">Nuestro equipo</span>
+          <h2 class="font-serif-display text-3xl font-bold mt-1">14 Voces,<br /><span class="gold-text italic">Un Solo Corazón</span></h2>
+          <p class="text-xs text-white/65 mt-1.5">Tocá cada nombre para ver sus canciones destacadas</p>
+        </div>
+
+        <!-- Members grid (alphabetical, NO counts, NO rankings) -->
+        <div class="grid grid-cols-2 gap-2.5 relative z-20 mb-5" id="membersGrid">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Sensitivity message -->
+        <div class="glass-card p-3.5 text-center border-amber-300/25 bg-gradient-to-r from-amber-400/10 via-white/5 to-orange-400/10">
+          <p class="font-serif-display italic text-sm text-amber-100 leading-snug">
+            “En el coro no contamos canciones, celebramos cada sí.”
+          </p>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: CIERRE Y DESPEDIDA -->
+      <section class="slide justify-center items-center text-center" data-duration="12000">
+        <div class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-orange-500 flex items-center justify-center shadow-xl shadow-amber-500/30 mb-5 float-soft text-3xl">
+          ✨
+        </div>
+
+        <span class="text-[11px] font-semibold uppercase tracking-[0.25em] text-amber-300 mb-2">Gracias, AGNES</span>
+        <h2 class="font-serif-display text-3xl sm:text-4xl font-bold leading-tight mb-4">
+          Gracias por poner el alma en cada <span class="gold-text italic">lunes de adoración.</span>
+        </h2>
+
+        <!-- Clean visual summary -->
+        <div class="glass-card p-4 w-full max-w-[330px] mb-6 border-amber-300/25">
+          <div class="grid grid-cols-2 gap-3 text-center">
+            <div class="p-2 rounded-xl bg-white/5">
+              <div class="text-xl font-extrabold gold-text">46</div>
+              <div class="text-[10px] text-white/70 uppercase tracking-wider">Adoraciones</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white/5">
+              <div class="text-xl font-extrabold text-white">N° 92</div>
+              <div class="text-[10px] text-white/70 uppercase tracking-wider">Adoración actual</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white/5">
+              <div class="text-xl font-extrabold text-orange-300">130+</div>
+              <div class="text-[10px] text-white/70 uppercase tracking-wider">Canciones</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white/5">
+              <div class="text-xl font-extrabold text-amber-200">14</div>
+              <div class="text-[10px] text-white/70 uppercase tracking-wider">Voces unidas</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5 w-full max-w-[270px] relative z-20">
+          <button id="confettiBtn" class="w-full py-3 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 text-[#0b0f26] font-bold text-sm shadow-lg shadow-amber-500/30 hover:scale-[1.03] active:scale-95 transition">
+            🎉 Celebrar con confeti
+          </button>
+          <button id="replayBtn" class="w-full py-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            Ver de nuevo
+          </button>
+        </div>
+
+        <p class="text-[11px] text-white/45 mt-6">
+          AGNES Córdoba • Ciclo 2025 – 2026
+        </p>
+      </section>
+
+    </div>
+
+    <!-- Bottom Navigation Footer -->
+    <footer class="relative z-20 px-5 pb-4 pt-2 flex items-center justify-between">
+      <button id="prevBtn" class="px-3.5 py-2 rounded-full bg-white/8 hover:bg-white/18 border border-white/12 text-xs font-medium text-white/85 flex items-center gap-1 transition disabled:opacity-30">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+        </svg>
+        Anterior
+      </button>
+
+      <div class="text-[11px] font-semibold text-white/55 tracking-wider" id="slideIndicator">1 / 7</div>
+
+      <button id="nextBtn" class="px-3.5 py-2 rounded-full bg-white/12 hover:bg-white/22 border border-white/18 text-xs font-semibold text-white flex items-center gap-1 transition">
+        Siguiente
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </footer>
+
+    <!-- Member Detail Modal (NO counts, NO rankings) -->
+    <div class="modal-backdrop" id="memberModal" role="dialog" aria-modal="true">
+      <div class="modal-card glass-card w-full max-w-[330px] p-6 relative border-amber-300/35 bg-[#161233]/95">
+        <button id="closeModalBtn" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 transition" aria-label="Cerrar">
+          ✕
+        </button>
+
+        <div class="flex flex-col items-center text-center">
+          <div id="modalAvatar" class="w-14 h-14 rounded-full bg-gradient-to-br from-amber-300 to-orange-500 flex items-center justify-center text-[#0b0f26] font-extrabold text-xl shadow-lg shadow-amber-500/25 mb-3">
+            A
+          </div>
+          <h3 id="modalName" class="font-serif-display text-2xl font-bold text-white">Nombre</h3>
+          <p class="text-[11px] uppercase tracking-[0.18em] text-amber-300 font-semibold mt-1 mb-4">
+            Sus canciones destacadas este año
+          </p>
+
+          <ul id="modalSongs" class="w-full flex flex-col gap-2 text-left mb-4"></ul>
+
+          <p class="text-[11px] italic text-white/60">
+            Gracias por regalar tu voz en AGNES ✨
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================
+    // 1. DATA GROUNDED FROM PDF (NO INDIVIDUAL COUNTS/RANKINGS)
+    // =========================================================
+    const TOP_BARS_DATA = [
+      { title: "En medio del fuego", count: 15 },
+      { title: "Poderoso Dios", count: 14 },
+      { title: "Espíritu Santo", count: 12 },
+      { title: "Huracán", count: 11 },
+      { title: "Tú el Único Rey", count: 11 },
+      { title: "Maranatha", count: 11 },
+      { title: "Fuego Santo", count: 11 },
+      { title: "Baja / Renace", count: 11 },
+      { title: "Espíritu de Dios", count: 10 },
+      { title: "Rompe esas cadenas / Que bien se está aquí / Permanecer en Ti / Que se abra el cielo / A Él la Gloria / Cristo Reina", count: 9, note: "9 veces c/u" }
+    ];
+
+    const ALL_SONGS = [
+      { name: "Alábenlo", count: 46, tag: "Himno de apertura" },
+      { name: "En medio del fuego", count: 15 },
+      { name: "Poderoso Dios", count: 14 },
+      { name: "Espíritu Santo", count: 12 },
+      { name: "Huracán", count: 11 },
+      { name: "Tú el Único Rey", count: 11 },
+      { name: "Maranatha", count: 11 },
+      { name: "Fuego Santo", count: 11 },
+      { name: "Baja / Renace", count: 11 },
+      { name: "Espíritu de Dios (sin 'desciende')", count: 10 },
+      { name: "Rompe esas cadenas", count: 9 },
+      { name: "Que bien se está aquí", count: 9 },
+      { name: "Permanecer en Ti / En Ti Permanecer", count: 9 },
+      { name: "Que se abra el cielo", count: 9 },
+      { name: "A Él la Gloria", count: 9 },
+      { name: "Cristo Reina", count: 9 },
+      { name: "Ven y verás", count: 8 },
+      { name: "Hijo amado", count: 8 },
+      { name: "María de la Alianza", count: 8 },
+      { name: "Silencio Fecundo", count: 8 },
+      { name: "Eres", count: 8 },
+      { name: "Divine Praises / Alabanzas Divinas", count: 8 },
+      { name: "A tus pies", count: 8 },
+      { name: "Ven, Espíritu Ven", count: 7 },
+      { name: "Tranquilo", count: 7 },
+      { name: "Dime Rey", count: 7 },
+      { name: "Te necesito", count: 7 },
+      { name: "Con vos", count: 7 },
+      { name: "En reposo", count: 7 },
+      { name: "María en el monte de la cruz", count: 7 },
+      { name: "Alma de Cristo", count: 6 },
+      { name: "Verás cosas mayores", count: 6 },
+      { name: "Sígueme", count: 6 },
+      { name: "Noche", count: 6 },
+      { name: "De la mano de mi madre", count: 5 },
+      { name: "Quédate Espíritu Santo", count: 5 },
+      { name: "Como me mira tu hijo", count: 5 },
+      { name: "Nada te turbe", count: 5 },
+      { name: "Vine a adorarte", count: 5 },
+      { name: "Perdón", count: 4 },
+      { name: "Toma mi corazón", count: 4 },
+      { name: "Soy Yo", count: 4 },
+      { name: "Alianza", count: 4 },
+      { name: "Espíritu de Dios, desciende", count: 4 },
+      { name: "Vivir amando", count: 4 },
+      { name: "Él sale a tu encuentro", count: 4 },
+      { name: "Hay una unción", count: 4 },
+      { name: "Lágrimas de vida", count: 4 },
+      { name: "Abrazada a ti en tu cruz", count: 4 },
+      { name: "Tu fidelidad", count: 4 },
+      { name: "Conozco tu corazón", count: 4 },
+      { name: "No te canses", count: 4 },
+      { name: "Haz que vuelva", count: 4 },
+      { name: "Ven es hora de adorarle", count: 4 },
+      { name: "Torrentes de Vida", count: 4 },
+      { name: "Llévame a la cruz", count: 4 },
+      { name: "Es Él", count: 4 },
+      { name: "Alabanzas al Rey", count: 3 },
+      { name: "Madre hoy quiero hablarte", count: 3 },
+      { name: "Tú en mí, yo en ti", count: 3 },
+      { name: "Dame tu Sí", count: 3 },
+      { name: "En el monte de la cruz", count: 3 },
+      { name: "Madero de amor", count: 3 },
+      { name: "Poderoso para salvar", count: 3 },
+      { name: "Tomo mi cruz", count: 3 },
+      { name: "Ganarte a Ti", count: 3 },
+      { name: "Oración del Sí", count: 3 },
+      { name: "Un viaje largo", count: 3 },
+      { name: "El que muere por mí", count: 3 },
+      { name: "Dame tus ojos", count: 3 },
+      { name: "La niña de tus ojos", count: 3 },
+      { name: "Extranjeros", count: 3 },
+      { name: "Perfume a tus pies", count: 3 },
+      { name: "Abre tu corazón", count: 3 },
+      { name: "Ave María", count: 3 },
+      { name: "A ti te alabo", count: 3 },
+      { name: "Oh Santo Espíritu", count: 3 },
+      { name: "Todos los santos ángeles", count: 3 },
+      { name: "Vida en abundancia", count: 3 },
+      { name: "Al Sagrado Corazón", count: 3 },
+      // Joyitas de 1 o 2 veces
+      ...[
+        "Alimento que da vida", "Cara a cara", "En todo momento", "Lo que Tú quieras",
+        "Te adoraré", "Te alabo en verdad", "Primero el cielo", "Quédate Señor",
+        "Tu reino entre los vivos", "A tanto amor", "Cristo Rey", "Vuelvo otra vez",
+        "Ven y Sígueme", "Solo Cristo", "Ya no eres pan y vino", "Noche de paz",
+        "En la palma de su mano", "Tengan los sentimientos de Jesús", "Vuelve a darme vida",
+        "Gracias por la cruz", "De la cabeza al corazón", "Alaba alma mía", "Memorial",
+        "Renacer", "Vida en abundancia + Alma misionera", "Aquella Princesa", "Ancla",
+        "Muévete en mí", "Ave María Reina del Cielo", "Canción Papa", "Silencio en la cruz",
+        "Delante de la cruz", "Dios te salve María", "Hosanna Gloria", "No os preocupéis",
+        "Madre de gracia", "Abrázame", "Alguna a María", "Oh Jesús de dulcísima memoria",
+        "¿A quién iremos?", "Príncipe del cielo", "Toda la tierra", "Será Dios",
+        "Emmanuel", "Abre", "Jesús", "¿Qué tienes María en el adviento?", "Fue Jesús",
+        "Todo lo haces nuevo", "Oh Jesús", "Vuelvo a tu casa", "Confiaré en tu amor",
+        "Soplo de Dios", "Aquella cruz"
+      ].map(name => ({ name, count: 0, isGem: true }))
+    ];
+
+    // Alphabetical order, NO numbers, NO rankings
+    const CHOIR_MEMBERS = [
+      { name: "Agus", songs: ["Alabanzas Divinas", "Toma mi corazón", "Rompe esas cadenas", "Soy Yo"] },
+      { name: "Ale", songs: ["A tus pies", "Haz que vuelva", "Tú el Único Rey", "Cristo Reina"] },
+      { name: "Angie", songs: ["Huracán", "Ven, Espíritu Ven", "Eres", "María en el monte de la cruz"] },
+      { name: "Carli", songs: ["En medio del fuego", "Silencio Fecundo", "A tus pies", "Verás cosas mayores"] },
+      { name: "Caro", songs: ["Alma de Cristo", "Fuego Santo", "Cara a cara", "Digno de alabar"] },
+      { name: "Crío / Juancito", songs: ["Baja / Renace", "Alianza", "Ganarte a Ti", "Oración del Sí"] },
+      { name: "Fran", songs: ["Torrentes de Vida", "Vine a adorarte", "Sígueme", "Emmanuel"] },
+      { name: "Jopi", songs: ["Maranathá", "A ti te alabo", "Ven y Sígueme", "Dime Rey"] },
+      { name: "Juan Pablo / JP", songs: ["Ven y verás", "Hijo amado", "Tranquilo", "Espíritu de Dios, desciende"] },
+      { name: "Lali", songs: ["Que bien se está aquí", "Espíritu de Dios", "Con vos", "Lágrimas de vida"] },
+      { name: "Luli", songs: ["Espíritu Santo", "Fuego Santo", "Abrazada a ti en tu cruz", "Te necesito"] },
+      { name: "Pilu", songs: ["De la mano de mi madre", "No te canses", "La niña de tus ojos", "Extranjeros"] },
+      { name: "Titi", songs: ["Poderoso Dios", "Permanecer en Ti", "Baja / Renace", "Vivir amando"] },
+      { name: "Vico", songs: ["Maranathá", "A Él la Gloria", "En reposo", "María de la Alianza"] }
+    ];
+
+    // =========================================================
+    // 2. RENDER DYNAMIC SECTIONS
+    // =========================================================
+    const topBarsContainer = document.getElementById("topBarsContainer");
+    const maxCount = 15;
+    topBarsContainer.innerHTML = TOP_BARS_DATA.map((item, idx) => {
+      const pct = Math.round((item.count / maxCount) * 100);
+      return `
+        <div class="flex flex-col gap-1">
+          <div class="flex items-start justify-between gap-2 text-[11px] leading-tight">
+            <span class="font-medium text-white/90">
+              <span class="text-amber-300/90 font-bold mr-1">${idx + 1}.</span>${item.title}
+            </span>
+            <span class="shrink-0 font-bold text-amber-200 tabular-nums">${item.note ? item.note : item.count}</span>
+          </div>
+          <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+            <div class="bar-fill h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-purple-400" data-width="${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    // =========================================================
+    // 2B. QUIZ "ADIVINÁ EL TOP 3" & SEQUENTIAL REVEAL
+    // =========================================================
+    const QUIZ_CANDIDATES = [
+      "En medio del fuego",
+      "Poderoso Dios",
+      "Espíritu Santo",
+      "Huracán",
+      "Maranatha",
+      "Fuego Santo",
+      "Tú el Único Rey"
+    ];
+    const ACTUAL_TOP = {
+      1: "En medio del fuego",
+      2: "Poderoso Dios",
+      3: "Espíritu Santo"
+    };
+
+    const quizPhase = document.getElementById("quizPhase");
+    const revealPhase = document.getElementById("revealPhase");
+    const quizOptionsEl = document.getElementById("quizOptions");
+    const activeSlotText = document.getElementById("activeSlotText");
+    const countdownNum = document.getElementById("countdownNum");
+    const revealStatus = document.getElementById("revealStatus");
+    const guessFeedback = document.getElementById("guessFeedback");
+    const topBarsWrapper = document.getElementById("topBarsWrapper");
+    const toggleTop10Btn = document.getElementById("toggleTop10Btn");
+
+    let userPicks = { 1: null, 2: null, 3: null };
+    let activeSlot = 3;
+    let quizCountdownTimer = null;
+    let revealTimeouts = [];
+    let isQuizRevealed = false;
+
+    function renderQuizOptions() {
+      quizOptionsEl.innerHTML = QUIZ_CANDIDATES.map(song => {
+        let extraClass = "";
+        let badge = "";
+        if (userPicks[1] === song) { extraClass = "selected-1"; badge = `<span class="text-[9px] font-bold text-amber-300">#1</span>`; }
+        else if (userPicks[2] === song) { extraClass = "selected-2"; badge = `<span class="text-[9px] font-bold text-slate-200">#2</span>`; }
+        else if (userPicks[3] === song) { extraClass = "selected-3"; badge = `<span class="text-[9px] font-bold text-orange-300">#3</span>`; }
+
+        return `
+          <button type="button" data-song="${song}" class="quiz-option ${extraClass} px-2.5 py-2 rounded-xl border border-white/15 bg-white/5 text-left text-[11px] font-medium text-white flex items-center justify-between gap-1.5">
+            <span class="truncate">${song}</span>
+            ${badge}
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("slotLabel3").textContent = userPicks[3] || "Elegí...";
+      document.getElementById("slotLabel2").textContent = userPicks[2] || "Elegí...";
+      document.getElementById("slotLabel1").textContent = userPicks[1] || "Elegí...";
+      activeSlotText.textContent = `Top ${activeSlot}`;
+    }
+
+    function clearQuizTimers() {
+      if (quizCountdownTimer) {
+        clearInterval(quizCountdownTimer);
+        quizCountdownTimer = null;
+      }
+      revealTimeouts.forEach(t => clearTimeout(t));
+      revealTimeouts = [];
+    }
+
+    function startQuizCountdown() {
+      clearQuizTimers();
+      let left = 8;
+      countdownNum.textContent = left;
+      quizCountdownTimer = setInterval(() => {
+        if (isPaused || currentIndex !== 3 || isQuizRevealed) return;
+        left -= 1;
+        countdownNum.textContent = Math.max(left, 0);
+        if (left <= 0) {
+          clearInterval(quizCountdownTimer);
+          startSequentialReveal();
+        }
+      }, 1000);
+    }
+
+    function resetQuizSlide() {
+      clearQuizTimers();
+      isQuizRevealed = false;
+      userPicks = { 1: null, 2: null, 3: null };
+      activeSlot = 3;
+      quizPhase.classList.remove("hidden");
+      revealPhase.classList.add("hidden");
+      topBarsWrapper.classList.add("hidden");
+      toggleTop10Btn.textContent = "Ver resto del Top 10";
+      guessFeedback.classList.add("hidden");
+      ["revealCard1", "revealCard2", "revealCard3"].forEach(id => {
+        document.getElementById(id).classList.remove("shown");
+      });
+      renderQuizOptions();
+      startQuizCountdown();
+    }
+
+    function startSequentialReveal() {
+      if (isQuizRevealed) return;
+      isQuizRevealed = true;
+      clearQuizTimers();
+      setPaused(true);
+
+      quizPhase.classList.add("hidden");
+      revealPhase.classList.remove("hidden");
+      revealStatus.textContent = "Y en el puesto #3...";
+
+      // #3 reveal
+      revealTimeouts.push(setTimeout(() => {
+        document.getElementById("revealCard3").classList.add("shown");
+        revealStatus.textContent = "En el puesto #2...";
+      }, 800));
+
+      // #2 reveal
+      revealTimeouts.push(setTimeout(() => {
+        document.getElementById("revealCard2").classList.add("shown");
+        revealStatus.textContent = "Y la #1 más cantada de 2026 es...";
+      }, 2800));
+
+      // #1 reveal + confetti + feedback
+      revealTimeouts.push(setTimeout(() => {
+        document.getElementById("revealCard1").classList.add("shown");
+        revealStatus.textContent = "¡Podio 2026 completo! 🎉";
+        launchConfetti(110);
+
+        const hits = [1, 2, 3].filter(pos => userPicks[pos] === ACTUAL_TOP[pos]).length;
+        const anyPick = userPicks[1] || userPicks[2] || userPicks[3];
+        if (!anyPick) {
+          guessFeedback.textContent = "¡Ahí está nuestro podio oficial del año! ✨";
+        } else if (hits === 3) {
+          guessFeedback.textContent = "¡Pleno total! Acertaste las 3 posiciones 🔥";
+        } else if (hits > 0) {
+          guessFeedback.textContent = `¡Muy bien! Acertaste ${hits} ${hits === 1 ? "posición exacta" : "posiciones exactas"} ✨`;
+        } else {
+          guessFeedback.textContent = "¡Casi! Lo lindo es que todas son parte de nuestro año 🎶";
+        }
+        guessFeedback.classList.remove("hidden");
+      }, 5000));
+    }
+
+    document.querySelectorAll(".slot-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeSlot = Number(btn.dataset.slot);
+        renderQuizOptions();
+      });
+    });
+
+    quizOptionsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-song]");
+      if (!btn) return;
+      const song = btn.dataset.song;
+      // Remove duplicate pick if selected in another slot
+      [1, 2, 3].forEach(k => {
+        if (userPicks[k] === song) userPicks[k] = null;
+      });
+      userPicks[activeSlot] = song;
+      if (activeSlot === 3) activeSlot = 2;
+      else if (activeSlot === 2) activeSlot = 1;
+      renderQuizOptions();
+    });
+
+    document.getElementById("revealTopBtn").addEventListener("click", startSequentialReveal);
+    document.getElementById("replayQuizBtn").addEventListener("click", resetQuizSlide);
+    toggleTop10Btn.addEventListener("click", () => {
+      const willOpen = topBarsWrapper.classList.contains("hidden");
+      topBarsWrapper.classList.toggle("hidden", !willOpen);
+      toggleTop10Btn.textContent = willOpen ? "Ocultar Top 10" : "Ver resto del Top 10";
+      if (willOpen) animateBarsInSlide(topBarsWrapper);
+    });
+    renderQuizOptions();
+
+    // =========================================================
+    // 3. STORY NAVIGATION, PROGRESS & ANIMATION HELPERS
+    // =========================================================
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const progressFills = Array.from(document.querySelectorAll(".progress-bar-fill"));
+    const slideIndicator = document.getElementById("slideIndicator");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const pauseIcon = document.getElementById("pauseIcon");
+    const playIcon = document.getElementById("playIcon");
+    const songSearch = document.getElementById("songSearch");
+    const memberModal = document.getElementById("memberModal");
+
+    let currentIndex = 0;
+    let elapsed = 0;
+    let lastTimestamp = 0;
+    let isPaused = false;
+    let rafId = null;
+
+    function animateCountersInSlide(container) {
+      if (!container) return;
+      container.querySelectorAll("[data-target]").forEach(el => {
+        const target = parseInt(el.dataset.target || "0", 10);
+        const suffix = el.dataset.suffix || "";
+        const duration = 900;
+        const start = performance.now();
+        function step(now) {
+          const t = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = `${Math.round(target * eased)}${suffix}`;
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    function animateBarsInSlide(container) {
+      if (!container) return;
+      container.querySelectorAll(".bar-fill").forEach(bar => {
+        bar.style.width = "0%";
+        requestAnimationFrame(() => {
+          bar.style.width = bar.dataset.width || "0%";
+        });
+      });
+    }
+
+    function closeMemberModal() {
+      memberModal?.classList.remove("open");
+    }
+
+    function goToSlide(index) {
+      if (!slides.length) return;
+      if (index < 0) index = 0;
+      if (index >= slides.length) {
+        index = slides.length - 1;
+        setPaused(true);
+      }
+
+      slides.forEach((s, i) => {
+        s.classList.remove("active", "prev");
+        if (i < index) s.classList.add("prev");
+        if (i === index) s.classList.add("active");
+      });
+
+      progressFills.forEach((bar, i) => {
+        if (i < index) bar.style.width = "100%";
+        else if (i > index) bar.style.width = "0%";
+        else bar.style.width = "0%";
+      });
+
+      currentIndex = index;
+      elapsed = 0;
+      if (slideIndicator) slideIndicator.textContent = `${currentIndex + 1} / ${slides.length}`;
+      if (prevBtn) prevBtn.disabled = currentIndex === 0;
+      if (nextBtn) nextBtn.style.opacity = currentIndex === slides.length - 1 ? "0.45" : "1";
+
+      const activeSlide = slides[currentIndex];
+      activeSlide.scrollTop = 0;
+      animateCountersInSlide(activeSlide);
+      animateBarsInSlide(activeSlide);
+
+      if (currentIndex === 3) {
+        resetQuizSlide();
+      } else {
+        clearQuizTimers();
+      }
+
+      if (currentIndex === slides.length - 1) {
+        launchConfetti(95);
+      }
+    }
+
+    function setPaused(val) {
+      isPaused = val;
+      pauseIcon?.classList.toggle("hidden", isPaused);
+      playIcon?.classList.toggle("hidden", !isPaused);
+    }
+
+    function loop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const delta = timestamp - lastTimestamp;
+      lastTimestamp = timestamp;
+
+      if (!isPaused && slides[currentIndex]) {
+        const duration = parseInt(slides[currentIndex].dataset.duration || "9000", 10);
+        elapsed += delta;
+        const pct = Math.min((elapsed / duration) * 100, 100);
+        if (progressFills[currentIndex]) {
+          progressFills[currentIndex].style.width = `${pct}%`;
+        }
+
+        if (elapsed >= duration) {
+          if (currentIndex < slides.length - 1) {
+            goToSlide(currentIndex + 1);
+          } else {
+            setPaused(true);
+          }
+        }
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    // Event bindings
+    document.getElementById("startBtn")?.addEventListener("click", () => {
+      goToSlide(1);
+    });
+    document.getElementById("replayBtn")?.addEventListener("click", () => {
+      setPaused(false);
+      goToSlide(0);
+    });
+    document.getElementById("confettiBtn")?.addEventListener("click", () => {
+      launchConfetti(140);
+    });
+    document.getElementById("tapLeft")?.addEventListener("click", () => goToSlide(currentIndex - 1));
+    document.getElementById("tapRight")?.addEventListener("click", () => goToSlide(currentIndex + 1));
+    prevBtn?.addEventListener("click", () => goToSlide(currentIndex - 1));
+    nextBtn?.addEventListener("click", () => goToSlide(currentIndex + 1));
+    playPauseBtn?.addEventListener("click", () => setPaused(!isPaused));
+
+    document.addEventListener("keydown", (e) => {
+      if (document.activeElement === songSearch) return;
+      if (e.key === "ArrowRight") goToSlide(currentIndex + 1);
+      if (e.key === "ArrowLeft") goToSlide(currentIndex - 1);
+      if (e.key === " ") {
+        e.preventDefault();
+        setPaused(!isPaused);
+      }
+      if (e.key === "Escape") closeMemberModal();
+    });
+
+    // =========================================================
+    // 4. MUSIC SELECTOR (3 WEB AUDIO SYNTH TRACKS + LOCAL MP3)
+    // =========================================================
+    let audioCtx = null;
+    let masterGain = null;
+    let trackInterval = null;
+    let isMusicPlaying = false;
+    let selectedTrack = "warm"; // "warm" | "piano" | "celestial" | "local"
+    let localAudioEl = null;
+    let localAudioURL = null;
+
+    const musicBtn = document.getElementById("musicBtn");
+    const musicMenu = document.getElementById("musicMenu");
+    const musicPlayMuteBtn = document.getElementById("musicPlayMuteBtn");
+    const eqIcon = document.getElementById("eqIcon");
+    const localAudioInput = document.getElementById("localAudioInput");
+    const localAudioName = document.getElementById("localAudioName");
+
+    const chords = [
+      [130.81, 196.00, 246.94, 329.63], // Cmaj7
+      [110.00, 164.81, 220.00, 261.63], // Am7
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7
+      [146.83, 196.00, 246.94, 293.66]  // G6
+    ];
+    let chordIdx = 0;
+    let arpStep = 0;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.35;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playWarmChord(freqs) {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      freqs.forEach(freq => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(520, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.06, now + 1.8);
+        gain.gain.linearRampToValueAtTime(0.04, now + 4.2);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 6.0);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 6.2);
+      });
+    }
+
+    function playPianoNote(freq) {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq * 2, now);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(900, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 2.5);
+    }
+
+    function playCelestialChord(freqs) {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      freqs.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+        osc.type = i % 2 === 0 ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(freq * (i === 0 ? 1 : 2), now);
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1100, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.032, now + 2.6);
+        gain.gain.linearRampToValueAtTime(0.024, now + 5.2);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 7.2);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 7.4);
+      });
+    }
+
+    function stopAllAudio() {
+      if (trackInterval) {
+        clearInterval(trackInterval);
+        trackInterval = null;
+      }
+      if (localAudioEl) {
+        localAudioEl.pause();
+      }
+      isMusicPlaying = false;
+      eqIcon.classList.remove("music-on");
+      musicPlayMuteBtn.textContent = "▶ Play";
+    }
+
+    function startSelectedTrack() {
+      stopAllAudio();
+      isMusicPlaying = true;
+      eqIcon.classList.add("music-on");
+      musicPlayMuteBtn.textContent = "⏸ Silenciar";
+
+      if (selectedTrack === "local" && localAudioEl) {
+        localAudioEl.play().catch(() => {});
+        return;
+      }
+
+      ensureAudioCtx();
+      masterGain.gain.value = 0.35;
+
+      if (selectedTrack === "warm") {
+        playWarmChord(chords[chordIdx]);
+        trackInterval = setInterval(() => {
+          chordIdx = (chordIdx + 1) % chords.length;
+          playWarmChord(chords[chordIdx]);
+        }, 4800);
+      } else if (selectedTrack === "piano") {
+        const arpNotes = chords.flat();
+        playPianoNote(arpNotes[arpStep % arpNotes.length]);
+        trackInterval = setInterval(() => {
+          arpStep = (arpStep + 1) % arpNotes.length;
+          playPianoNote(arpNotes[arpStep]);
+        }, 720);
+      } else if (selectedTrack === "celestial") {
+        playCelestialChord(chords[chordIdx]);
+        trackInterval = setInterval(() => {
+          chordIdx = (chordIdx + 1) % chords.length;
+          playCelestialChord(chords[chordIdx]);
+        }, 5600);
+      }
+    }
+
+    musicBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      musicMenu.classList.toggle("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!musicMenu.contains(e.target) && e.target !== musicBtn && !musicBtn.contains(e.target)) {
+        musicMenu.classList.remove("open");
+      }
+    });
+
+    musicPlayMuteBtn.addEventListener("click", () => {
+      if (isMusicPlaying) stopAllAudio();
+      else startSelectedTrack();
+    });
+
+    document.querySelectorAll(".track-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedTrack = btn.dataset.track;
+        document.querySelectorAll(".track-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        startSelectedTrack();
+      });
+    });
+
+    localAudioInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (localAudioURL) URL.revokeObjectURL(localAudioURL);
+      localAudioURL = URL.createObjectURL(file);
+      if (!localAudioEl) {
+        localAudioEl = new Audio();
+        localAudioEl.loop = true;
+      }
+      localAudioEl.src = localAudioURL;
+      selectedTrack = "local";
+      document.querySelectorAll(".track-btn").forEach(b => b.classList.remove("active"));
+      localAudioName.textContent = `Cargado: ${file.name}`;
+      localAudioName.classList.remove("hidden");
+      startSelectedTrack();
+    });
+
+    // =========================================================
+    // 5. BACKGROUND GOLDEN PARTICLES & CELEBRATION CONFETTI
+    // =========================================================
+    const bgCanvas = document.getElementById("bgCanvas");
+    const bgCtx = bgCanvas ? bgCanvas.getContext("2d") : null;
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    const cCtx = confettiCanvas ? confettiCanvas.getContext("2d") : null;
+    const shell = document.getElementById("storyShell");
+
+    let particles = [];
+    let confetti = [];
+
+    function resizeCanvases() {
+      const target = shell || document.body;
+      const rect = target.getBoundingClientRect();
+      if (bgCanvas) {
+        bgCanvas.width = rect.width;
+        bgCanvas.height = rect.height;
+      }
+      if (confettiCanvas) {
+        confettiCanvas.width = rect.width;
+        confettiCanvas.height = rect.height;
+      }
+    }
+
+    function initParticles() {
+      if (!bgCanvas) return;
+      particles = Array.from({ length: 42 }, () => ({
+        x: Math.random() * bgCanvas.width,
+        y: Math.random() * bgCanvas.height,
+        r: Math.random() * 2 + 0.6,
+        vy: -(Math.random() * 0.28 + 0.08),
+        vx: (Math.random() - 0.5) * 0.16,
+        alpha: Math.random() * 0.65 + 0.2,
+        twinkle: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function launchConfetti(amount = 100) {
+      if (!confettiCanvas) return;
+      const colors = ["#f5b942", "#ffe29f", "#ff7b54", "#ffffff", "#c084fc"];
+      for (let i = 0; i < amount; i++) {
+        confetti.push({
+          x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+          y: confettiCanvas.height * 0.25,
+          vx: (Math.random() - 0.5) * 7,
+          vy: -(Math.random() * 7 + 3),
+          size: Math.random() * 6 + 3,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 10,
+          life: 1
+        });
+      }
+    }
+
+    function animateEffects() {
+      // Background golden particles
+      if (bgCtx && bgCanvas) {
+        bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+        particles.forEach(p => {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.twinkle += 0.025;
+          if (p.y < -6) {
+            p.y = bgCanvas.height + 6;
+            p.x = Math.random() * bgCanvas.width;
+          }
+          const a = p.alpha * (0.6 + 0.4 * Math.sin(p.twinkle));
+          bgCtx.beginPath();
+          bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          bgCtx.fillStyle = `rgba(245, 185, 66, ${a})`;
+          bgCtx.fill();
+        });
+      }
+
+      // Confetti
+      if (cCtx && confettiCanvas) {
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const f = confetti[i];
+          f.x += f.vx;
+          f.y += f.vy;
+          f.vy += 0.16; // gravity
+          f.rot += f.vRot;
+          f.life -= 0.008;
+          if (f.life <= 0 || f.y > confettiCanvas.height + 20) {
+            confetti.splice(i, 1);
+            continue;
+          }
+          cCtx.save();
+          cCtx.translate(f.x, f.y);
+          cCtx.rotate((f.rot * Math.PI) / 180);
+          cCtx.globalAlpha = Math.max(f.life, 0);
+          cCtx.fillStyle = f.color;
+          cCtx.fillRect(-f.size / 2, -f.size / 2, f.size, f.size * 0.65);
+          cCtx.restore();
+        }
+      }
+
+      requestAnimationFrame(animateEffects);
+    }
+
+    window.addEventListener("resize", () => {
+      resizeCanvases();
+      initParticles();
+    });
+
+    window.onload = () => {
+      resizeCanvases();
+      initParticles();
+      animateEffects();
+      goToSlide(0);
+      rafId = requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
