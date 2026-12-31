@@ -1188,6 +1188,121 @@
       memberModal?.classList.remove("open");
     }
 
+    // =========================================================
+    // 3B. SONGS EXPLORER & CHOIR MEMBERS RENDERING
+    // =========================================================
+    const songsListEl = document.getElementById("songsList");
+    const songCountLabel = document.getElementById("songCountLabel");
+    const filterPillsEl = document.getElementById("filterPills");
+    const membersGridEl = document.getElementById("membersGrid");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const modalAvatar = document.getElementById("modalAvatar");
+    const modalName = document.getElementById("modalName");
+    const modalSongs = document.getElementById("modalSongs");
+
+    let activeSongFilter = "all";
+
+    function renderSongs() {
+      if (!songsListEl || !songCountLabel) return;
+      const query = (songSearch?.value || "").trim().toLowerCase();
+
+      const filtered = ALL_SONGS.filter(song => {
+        const matchesQuery = !query || song.name.toLowerCase().includes(query);
+        if (!matchesQuery) return false;
+
+        if (activeSongFilter === "8plus") return song.count >= 8;
+        if (activeSongFilter === "4to7") return song.count >= 4 && song.count <= 7;
+        if (activeSongFilter === "3") return song.count === 3;
+        if (activeSongFilter === "gems") return Boolean(song.isGem);
+        return true;
+      });
+
+      songCountLabel.textContent = filtered.length === 1
+        ? "Mostrando 1 canción"
+        : `Mostrando ${filtered.length} canciones`;
+
+      if (filtered.length === 0) {
+        songsListEl.innerHTML = `
+          <div class="py-8 text-center text-xs text-white/55">
+            No encontramos canciones con esa búsqueda.
+          </div>
+        `;
+        return;
+      }
+
+      songsListEl.innerHTML = filtered.map(song => {
+        const badgeText = song.tag
+          ? song.tag
+          : song.isGem
+            ? "1–2 veces"
+            : `${song.count} veces`;
+        const badgeClass = song.tag
+          ? "bg-amber-400/20 text-amber-200 border-amber-300/40"
+          : song.isGem
+            ? "bg-purple-400/15 text-purple-200 border-purple-300/30"
+            : "bg-white/10 text-amber-200 border-white/15";
+
+        return `
+          <div class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-white/90 leading-snug">${song.name}</span>
+            <span class="shrink-0 px-2 py-0.5 rounded-full border text-[10px] font-semibold tabular-nums ${badgeClass}">${badgeText}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    filterPillsEl?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-filter]");
+      if (!btn) return;
+      activeSongFilter = btn.dataset.filter;
+      filterPillsEl.querySelectorAll(".filter-pill").forEach(p => {
+        p.classList.toggle("active", p === btn);
+      });
+      renderSongs();
+    });
+
+    songSearch?.addEventListener("input", renderSongs);
+
+    function openMemberModal(member) {
+      if (!memberModal || !modalName || !modalAvatar || !modalSongs) return;
+      modalName.textContent = member.name;
+      modalAvatar.textContent = member.name.charAt(0).toUpperCase();
+      modalSongs.innerHTML = member.songs.map(s => `
+        <li class="px-3 py-2 rounded-xl bg-white/8 border border-white/12 text-xs text-white/90 flex items-center gap-2">
+          <span class="text-amber-300">♪</span>
+          <span>${s}</span>
+        </li>
+      `).join("");
+      memberModal.classList.add("open");
+    }
+
+    function renderMembers() {
+      if (!membersGridEl) return;
+      membersGridEl.innerHTML = CHOIR_MEMBERS.map((member, idx) => `
+        <button type="button" data-member-idx="${idx}" class="member-chip glass-card px-3 py-2.5 flex items-center gap-2.5 text-left border-white/15">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-300/90 to-orange-500/90 text-[#0b0f26] font-extrabold text-xs flex items-center justify-center shrink-0">
+            ${member.name.charAt(0).toUpperCase()}
+          </div>
+          <span class="text-xs font-semibold text-white truncate">${member.name}</span>
+        </button>
+      `).join("");
+    }
+
+    membersGridEl?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-member-idx]");
+      if (!btn) return;
+      const member = CHOIR_MEMBERS[Number(btn.dataset.memberIdx)];
+      if (member) openMemberModal(member);
+    });
+
+    closeModalBtn?.addEventListener("click", closeMemberModal);
+    memberModal?.addEventListener("click", (e) => {
+      if (e.target === memberModal) closeMemberModal();
+    });
+
+    renderSongs();
+    renderMembers();
+
     function goToSlide(index) {
       if (!slides.length) return;
       if (index < 0) index = 0;
@@ -1418,15 +1533,20 @@
 
       if (selectedTrack === "eres") {
         if (!eresAudioEl) {
-          eresAudioEl = new Audio("eres.mp3");
+          eresAudioEl = new Audio("./eres.mp3");
+          eresAudioEl.preload = "auto";
           eresAudioEl.loop = true;
-          eresAudioEl.volume = 0.7;
+          eresAudioEl.volume = 0.75;
         }
-        eresAudioEl.play().catch(() => {
-          // Si todavía no está subido eres.mp3, hace fallback suave al pad cálido
-          selectedTrack = "warm";
-          startSelectedTrack();
-        });
+        const playPromise = eresAudioEl.play();
+        if (playPromise !== undefined) {
+          playPromise.catch((err) => {
+            console.warn("No se pudo reproducir ./eres.mp3:", err);
+            isMusicPlaying = false;
+            eqIcon.classList.remove("music-on");
+            musicPlayMuteBtn.textContent = "▶ Play";
+          });
+        }
         return;
       }
 
