@@ -396,7 +396,11 @@
               </button>
             </div>
             <div class="flex flex-col gap-1.5 mb-2">
-              <button type="button" data-track="warm" class="track-btn active w-full px-2.5 py-2 rounded-xl border border-white/10 bg-white/5 text-left text-[11px] font-medium flex items-center justify-between transition">
+              <button type="button" data-track="eres" class="track-btn active w-full px-2.5 py-2 rounded-xl border border-white/10 bg-white/5 text-left text-[11px] font-medium flex items-center justify-between transition">
+                <span>🙏 Eres (Principal)</span>
+                <span class="text-[9px] text-amber-300">MP3</span>
+              </button>
+              <button type="button" data-track="warm" class="track-btn w-full px-2.5 py-2 rounded-xl border border-white/10 bg-white/5 text-left text-[11px] font-medium flex items-center justify-between transition">
                 <span>🎵 Acordes Cálidos</span>
                 <span class="text-[9px] text-white/50">Pad</span>
               </button>
@@ -1259,6 +1263,7 @@
 
     // Event bindings
     document.getElementById("startBtn")?.addEventListener("click", () => {
+      if (!isMusicPlaying) startSelectedTrack();
       goToSlide(1);
     });
     document.getElementById("replayBtn")?.addEventListener("click", () => {
@@ -1286,13 +1291,14 @@
     });
 
     // =========================================================
-    // 4. MUSIC SELECTOR (3 WEB AUDIO SYNTH TRACKS + LOCAL MP3)
+    // 4. MUSIC SELECTOR (ERES.MP3 + 3 WEB AUDIO SYNTH TRACKS)
     // =========================================================
     let audioCtx = null;
     let masterGain = null;
     let trackInterval = null;
     let isMusicPlaying = false;
-    let selectedTrack = "warm"; // "warm" | "piano" | "celestial" | "local"
+    let selectedTrack = "eres"; // "eres" | "warm" | "piano" | "celestial" | "local"
+    let eresAudioEl = null;
     let localAudioEl = null;
     let localAudioURL = null;
 
@@ -1393,6 +1399,9 @@
         clearInterval(trackInterval);
         trackInterval = null;
       }
+      if (eresAudioEl) {
+        eresAudioEl.pause();
+      }
       if (localAudioEl) {
         localAudioEl.pause();
       }
@@ -1406,6 +1415,20 @@
       isMusicPlaying = true;
       eqIcon.classList.add("music-on");
       musicPlayMuteBtn.textContent = "⏸ Silenciar";
+
+      if (selectedTrack === "eres") {
+        if (!eresAudioEl) {
+          eresAudioEl = new Audio("eres.mp3");
+          eresAudioEl.loop = true;
+          eresAudioEl.volume = 0.7;
+        }
+        eresAudioEl.play().catch(() => {
+          // Si todavía no está subido eres.mp3, hace fallback suave al pad cálido
+          selectedTrack = "warm";
+          startSelectedTrack();
+        });
+        return;
+      }
 
       if (selectedTrack === "local" && localAudioEl) {
         localAudioEl.play().catch(() => {});
